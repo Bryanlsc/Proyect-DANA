@@ -2,107 +2,874 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Parroquia Generación de Fuego</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="img/logo.svg">
-  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #071a22; color: #eaf2f6; min-height: 100vh; }
+
+    /* ── Pantalla de autenticación ── */
+    .screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; }
+    .auth-card { background: #0c2633; padding: 2rem; border-radius: 24px; width: 100%; max-width: 360px; text-align: center; }
+    .auth-card img { margin-bottom: 1rem; }
+    .auth-card h2 { font-size: 1.3rem; margin-bottom: 1.2rem; color: #d4af37; }
+    .tabs-auth { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.2rem; }
+    .tabs-auth button { background: none; border: 1px solid #d4af37; color: #d4af37; padding: 6px 18px; border-radius: 40px; cursor: pointer; transition: background 0.2s; }
+    .tabs-auth button.active { background: #d4af37; color: #071a22; font-weight: bold; }
+
+    /* ── Inputs globales ── */
+    input, select, textarea {
+      width: 100%; padding: 10px 14px; margin: 6px 0;
+      border-radius: 12px; border: none;
+      background: #1a2f3a; color: #0e9be2; font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border: 1px solid #d4af37; }
+    select option { background: #1a2f3a; }
+
+    /* ══════════════════════════════════════════════
+       BOTÓN PRIMARIO — con transiciones solicitadas
+       ══════════════════════════════════════════════ */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 40px;
+      background: #d4af37;
+      color: #071a22;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+      /* Transición de escala + sombra en hover (0.2s) */
+      transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    /* Hover → escala leve + color más oscuro + overlay imagen iglesia */
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url("https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600&q=60") center/cover no-repeat;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      border-radius: inherit;
+    }
+    .btn-primary:hover {
+      transform: scale(1.04);
+      background: #b8962d; /* más oscuro */
+    }
+    .btn-primary:hover::before { opacity: 0.18; }
+    /* Click → fade de opacidad (0.2s) */
+    .btn-primary:active { opacity: 0.65; transform: scale(0.99); }
+    .btn-primary span { position: relative; z-index: 1; }
+
+    /* ── Botones secundarios ── */
+    .btn-sec {
+      background: #1a2f3a; color: #d4af37; border: 1px solid #d4af37;
+      padding: 8px 16px; border-radius: 40px; cursor: pointer;
+      font-size: 0.9rem; transition: background 0.2s;
+    }
+    .btn-sec:hover { background: #0f3344; }
+
+    /* ── Navbar superior (modo usuario) ── */
+    .top-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: #0c2633; border-bottom: 1px solid #d4af37;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.6rem 1.2rem;
+    }
+    .top-nav .brand { display: flex; align-items: center; gap: 10px; }
+    .top-nav .brand img { width: 36px; }
+    .top-nav .brand span { color: #d4af37; font-weight: bold; font-size: 1rem; }
+    .top-nav nav { display: flex; gap: 6px; }
+    .nav-tab {
+      background: none; border: none; color: #ff2542; padding: 6px 12px;
+      border-radius: 40px; cursor: pointer; font-size: 0.9rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-tab:hover, .nav-tab.active { background: #d4af37; color: #071a22; font-weight: bold; }
+
+    /* ── Páginas ── */
+    .main-content { padding: 1.2rem; max-width: 900px; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: #0f3344; border-radius: 16px; padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 { color: #d4af37; margin-bottom: 0.8rem; font-size: 1rem; }
+
+    /* ── Hero card ── */
+    .hero-card {
+      background: linear-gradient(135deg, #0c2633, #0f3344);
+      border: 1px solid #d4af37;
+      border-radius: 20px; padding: 1.6rem; margin-bottom: 1.2rem; text-align: center;
+    }
+    .hero-card h1 { color: #d4af37; font-size: 1.4rem; }
+    .hero-card p { color: #a0c4d8; margin-top: 6px; }
+
+    /* ── Quick actions ── */
+    .quick-actions { display: flex; gap: 10px; margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .action-btn {
+      background: #0f3344; padding: 12px 16px; border-radius: 40px;
+      text-decoration: none; color: #d4af37; text-align: center; flex: 1 1 140px;
+      font-size: 0.9rem; cursor: pointer; border: 1px solid transparent;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .action-btn:hover { border-color: #d4af37; transform: scale(1.03); }
+
+    /* ── Reserva ── */
+    #reservaForm { display: flex; flex-direction: column; gap: 4px; }
+    .reserva-item {
+      background: #1a2f3a; border-radius: 12px; padding: 10px 14px;
+      margin-bottom: 8px; font-size: 0.9rem;
+    }
+    .reserva-item .status { font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; display: inline-block; margin-top: 4px; }
+    .status.pendiente { background: #5c4a00; color: #f0c030; }
+    .status.aprobada  { background: #0a3d1e; color: #34c96a; }
+    .status.rechazada { background: #3d0a0a; color: #e74c3c; }
+
+    /* ── Ministerios checkboxes ── */
+    .ministerios-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 8px 0;
+    }
+    .min-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #1a2f3a; border-radius: 12px; padding: 8px 12px; cursor: pointer;
+      border: 1.5px solid transparent; transition: border-color 0.18s;
+      font-size: 0.9rem;
+    }
+    .min-chip input[type=checkbox] { accent-color: #d4af37; width: 16px; height: 16px; cursor: pointer; }
+    .min-chip:has(input:checked) { border-color: #d4af37; background: #0f3344; }
+
+    /* ── Eventos ── */
+    .evento-card {
+      background: #0f3344; border-radius: 14px; padding: 1rem; margin-bottom: 10px;
+    }
+    .evento-card strong { color: #d4af37; }
+    .evento-card .meta { color: #a0c4d8; font-size: 0.85rem; margin: 4px 0 8px; }
+
+    /* ── Perfil ── */
+    .logout-btn {
+      background: #7a0000; color: #79cdf7; border: none; padding: 10px 24px;
+      border-radius: 40px; cursor: pointer; margin-top: 10px;
+      transition: background 0.2s;
+    }
+    .logout-btn:hover { background: #a00000; }
+
+    /* ══════════════════════════════════════════════
+       PANEL ADMINISTRADOR
+       ══════════════════════════════════════════════ */
+    .admin-wrap { display: flex; min-height: 100vh; }
+    .admin-sidebar {
+      width: 220px; background: #0c2633; border-right: 1px solid #d4af37;
+      padding: 1.2rem; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+    }
+    .admin-sidebar .brand { color: #d4af37; font-weight: bold; font-size: 1rem; margin-bottom: 1rem; text-align: center; }
+    .admin-sidebar button {
+      background: none; border: none; color: #eaf2f6; text-align: left;
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.92rem;
+      transition: background 0.2s; width: 100%;
+    }
+    .admin-sidebar button:hover, .admin-sidebar button.active { background: #1a2f3a; color: #d4af37; }
+    .admin-sidebar .logout-btn { margin-top: auto; }
+    .admin-main { flex: 1; padding: 1.4rem; }
+    .admin-main h2 { color: #d4af37; margin-bottom: 1rem; }
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .stat-card {
+      background: #0f3344; border-radius: 14px; padding: 1rem; text-align: center;
+    }
+    .stat-card .num { font-size: 2rem; font-weight: bold; color: #d4af37; }
+    .stat-card .lbl { font-size: 0.8rem; color: #a0c4d8; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 8px 12px; border-bottom: 1px solid #1a2f3a; text-align: left; }
+    th { color: #d4af37; font-weight: bold; }
+    .btn-aprobar { background: #0a3d1e; color: #34c96a; border: none; padding: 4px 12px; border-radius: 20px; cursor: pointer; }
+    .btn-rechazar { background: #3d0a0a; color: #e74c3c; border: none; padding: 4px 12px; border-radius: 20px; cursor: pointer; }
+    .btn-eliminar { background: #3d0a0a; color: #e74c3c; border: none; padding: 4px 10px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; }
+    .admin-form { display: flex; flex-direction: column; gap: 6px; max-width: 480px; margin-bottom: 1.2rem; }
+    .admin-form button[type=submit] { align-self: flex-start; padding: 8px 22px; background: #d4af37; color: #071a22; border: none; border-radius: 40px; font-weight: bold; cursor: pointer; }
+    .notif-item { background: #0f3344; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #0c2633; border: 1px solid #d4af37; color: #eaf2f6;
+      padding: 8px 20px; border-radius: 40px; display: none; z-index: 9999; font-size: 0.9rem;
+    }
+
+    /* ── Responsive nav ── */
+    @media (max-width: 600px) {
+      .top-nav nav .nav-tab span { display: none; }
+      .admin-wrap { flex-direction: column; }
+      .admin-sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 0.6rem; }
+      .admin-sidebar button { width: auto; }
+    }
+  </style>
 </head>
 <body>
-  <div id="app">
-    <!-- Pantalla de login/registro -->
-    <div id="authScreen" class="screen">
-      <div class="auth-card">
-        <img src="img/logo.svg" alt="Logo" width="80">
-        <h2>Generación de Fuego</h2>
-        <div class="tabs-auth">
-          <button id="tabLogin" class="active">Iniciar sesión</button>
-          <button id="tabRegister">Registrarse</button>
-        </div>
-        <form id="loginForm">
-          <input type="email" id="loginEmail" placeholder="Correo electrónico" required>
-          <input type="password" id="loginPassword" placeholder="Contraseña" required>
-          <button type="submit" class="btn-primary">Ingresar</button>
-        </form>
-        <form id="registerForm" style="display:none">
-          <input type="text" id="regName" placeholder="Nombre completo" required>
-          <input type="email" id="regEmail" placeholder="Correo electrónico" required>
-          <input type="password" id="regPassword" placeholder="Contraseña" required>
-          <button type="submit" class="btn-primary">Crear cuenta</button>
-        </form>
+
+<!-- ══════════ PANTALLA DE AUTENTICACIÓN ══════════ -->
+<div id="authScreen" class="screen">
+  <div class="auth-card">
+    <!-- SVG Logo inline -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="72" height="72" style="margin-bottom:10px">
+      <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#0B4F6C"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+      <rect width="512" height="512" rx="96" fill="url(#g)"/>
+      <path d="M256 114c18 42 54 68 72 106 16 34 12 66-10 94-24 31-18 71-3 98-39-18-72-52-72-96 0-26 11-49 26-68 10-13 11-28 5-44-8-22-30-46-18-90z" fill="#FFF" opacity="0.95"/>
+      <path d="M256 164c-12 24-30 39-40 60-10 21-8 40 6 57 15 19 12 44 3 62 24-12 45-31 45-59 0-16-7-30-16-41-6-8-7-17-4-27 4-14 17-29 6-52z" fill="#D4AF37" opacity="0.95"/>
+    </svg>
+    <h2>Generación de Fuego</h2>
+    <div class="tabs-auth">
+      <button id="tabLogin" class="active">Iniciar sesión</button>
+      <button id="tabRegister">Registrarse</button>
+    </div>
+
+    <!-- Login -->
+    <div id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Correo electrónico">
+      <input type="password" id="loginPassword" placeholder="Contraseña">
+      <button class="btn-primary" id="doLogin"><span>Ingresar</span></button>
+      <p style="font-size:0.75rem;color:#a0c4d8;margin-top:10px">Admin: admin@iglesia.com / admin123<br>Usuario: usuario@ejemplo.com / user123</p>
+    </div>
+
+    <!-- Registro -->
+    <div id="registerForm" style="display:none">
+      <input type="text" id="regName" placeholder="Nombre completo">
+      <input type="email" id="regEmail" placeholder="Correo electrónico">
+      <input type="password" id="regPassword" placeholder="Contraseña">
+      <button class="btn-primary" id="doRegister"><span>Crear cuenta</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODO USUARIO ══════════ -->
+<div id="userApp" style="display:none">
+  <header class="top-nav">
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32">
+        <rect width="512" height="512" rx="96" fill="#0B4F6C"/>
+        <path d="M256 114c18 42 54 68 72 106 16 34 12 66-10 94-24 31-18 71-3 98-39-18-72-52-72-96 0-26 11-49 26-68 10-13 11-28 5-44-8-22-30-46-18-90z" fill="#FFF" opacity="0.95"/>
+      </svg>
+      <span>PGDF</span>
+    </div>
+    <nav>
+      <button class="nav-tab active" data-page="home">🏠 <span>Inicio</span></button>
+      <button class="nav-tab" data-page="reservas">📅 <span>Reservar</span></button>
+      <button class="nav-tab" data-page="eventos">📖 <span>Eventos</span></button>
+      <button class="nav-tab" data-page="perfil">👤 <span>Perfil</span></button>
+    </nav>
+  </header>
+
+  <div class="main-content">
+
+    <!-- INICIO -->
+    <div class="page active" id="homePage">
+      <div class="hero-card">
+        <h1 id="welcomeName">¡Bienvenido!</h1>
+        <p>Bienvenido a tu parroquia — Generación de Fuego</p>
+      </div>
+      <div class="quick-actions">
+        <div class="action-btn" onclick="showPage('reservas')">📅 Reservar servicio</div>
+        <div class="action-btn" onclick="showPage('eventos')">📖 Ver eventos</div>
+        <div class="action-btn" onclick="showPage('perfil')">👤 Mi perfil</div>
+      </div>
+      <div class="card">
+        <h3>Próximos eventos</h3>
+        <div id="upcomingEvents"></div>
+      </div>
+      <div class="card">
+        <h3>Horarios de misa</h3>
+        <p>Lun a Vie: 7:00am — 7:00pm<br>Sáb: 6:00pm<br>Dom: 8:00am — 10:00am — 7:00pm</p>
       </div>
     </div>
 
-    <!-- App principal (visible tras login) -->
-    <div id="mainApp" style="display:none">
-      <nav class="bottom-nav">
-        <button data-page="home">🏠 Inicio</button>
-        <button data-page="reservas">📅 Reservar</button>
-        <button data-page="eventos">📖 Eventos</button>
-        <button data-page="perfil">👤 Perfil</button>
-      </nav>
-      <div class="page" id="homePage">
-        <div class="hero-card">
-          <h1 id="welcomeName"></h1>
-          <p>Bienvenido a tu parroquia</p>
-        </div>
-        <div class="quick-actions">
-          <a href="#reservar" class="action-btn">📅 Reservar servicio</a>
-          <a href="#solicitudes" class="action-btn">🙏 Solicitud especial</a>
-          <a href="#eventos" class="action-btn">📖 Ver eventos</a>
-        </div>
-        <div class="card">
-          <h3>Próximos eventos</h3>
-          <div id="upcomingEvents"></div>
-        </div>
-        <div class="card">
-          <h3>Horarios de misa</h3>
-          <p>Lun a Vie: 7:00am, 7:00pm<br>Sáb: 6:00pm<br>Dom: 8:00am, 10:00am, 7:00pm</p>
+    <!-- RESERVAS -->
+    <div class="page" id="reservasPage">
+      <h2 style="color:#d4af37;margin-bottom:1rem">Solicitar reserva</h2>
+      <div class="card">
+        <h3>Datos del servicio</h3>
+        <div id="reservaForm">
+          <select id="servicioSelect"></select>
+          <input type="date" id="fechaReserva">
+          <input type="time" id="horaReserva">
+          <input type="text" id="notasReserva" placeholder="Notas adicionales (opcional)">
+          <button class="btn-primary" id="enviarReserva" style="margin-top:12px"><span>Enviar solicitud</span></button>
         </div>
       </div>
-      <div class="page" id="reservasPage" style="display:none">
-        <h2>Reservar servicio</h2>
-        <form id="reservaForm">
-          <select id="servicioSelect" required></select>
-          <input type="date" id="fechaReserva" required>
-          <input type="time" id="horaReserva" required>
-          <input type="text" id="notasReserva" placeholder="Notas adicionales">
-          <button type="submit" class="btn-primary">Solicitar reserva</button>
-        </form>
+
+      <!-- MINISTERIO -->
+      <div class="card">
+        <h3>📣 Ministerio — área de interés</h3>
+        <p style="font-size:0.85rem;color:#a0c4d8;margin-bottom:10px">Selecciona uno o varios ministerios a los que deseas unirte o participar:</p>
+        <div class="ministerios-grid">
+          <label class="min-chip"><input type="checkbox" value="jovenes"> Jóvenes</label>
+          <label class="min-chip"><input type="checkbox" value="adolescentes"> Adolescentes</label>
+          <label class="min-chip"><input type="checkbox" value="varones"> Varones</label>
+          <label class="min-chip"><input type="checkbox" value="mujeres"> Mujeres</label>
+          <label class="min-chip"><input type="checkbox" value="ninos"> Niños</label>
+        </div>
+      </div>
+
+      <div class="card">
         <h3>Mis reservas</h3>
         <div id="misReservas"></div>
       </div>
-      <div class="page" id="eventosPage" style="display:none">
-        <h2>Calendario de eventos</h2>
-        <div id="eventosLista"></div>
-        <form id="eventoForm" style="margin-top:20px">
-          <input type="text" id="eventoNombre" placeholder="Nombre del evento" required>
-          <input type="date" id="eventoFecha" required>
-          <input type="text" id="eventoLugar" placeholder="Lugar">
-          <button type="submit">Inscribirme</button>
-        </form>
+    </div>
+
+    <!-- EVENTOS -->
+    <div class="page" id="eventosPage">
+      <h2 style="color:#d4af37;margin-bottom:1rem">Calendario de eventos</h2>
+      <div id="eventosLista"></div>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="page" id="perfilPage">
+      <div class="card">
+        <h3>Mi perfil</h3>
+        <p><strong>Nombre:</strong> <span id="profileName"></span></p>
+        <p><strong>Correo:</strong> <span id="profileEmail"></span></p>
+        <p><strong>Rol:</strong> <span id="profileRole"></span></p>
+        <button class="logout-btn" id="logoutBtn">Cerrar sesión</button>
       </div>
-      <div class="page" id="perfilPage" style="display:none">
-        <div class="card">
-          <h3>Mi perfil</h3>
-          <p><strong>Nombre:</strong> <span id="profileName"></span></p>
-          <p><strong>Correo:</strong> <span id="profileEmail"></span></p>
-          <button id="logoutBtn">Cerrar sesión</button>
-        </div>
-        <div class="card">
-          <h3>Historial de reservas</h3>
-          <div id="historialReservas"></div>
-        </div>
-        <div class="card">
-          <h3>Información de la Iglesia</h3>
-          <p>📍 Dirección: Av. Principal 123, Lima</p>
-          <p>📞 +51 999 888 777</p>
-          <p>🌐 <a href="#">www.generaciondefuego.org</a></p>
-        </div>
+      <div class="card">
+        <h3>Historial de reservas</h3>
+        <div id="historialReservas"></div>
+      </div>
+      <div class="card">
+        <h3>Información de la Iglesia</h3>
+        <p>📍 Av. Principal 123, Lima, Perú</p>
+        <p>📞 +51 999 888 777</p>
+        <p>🌐 www.generaciondefuego.org</p>
       </div>
     </div>
+
+  </div><!-- /main-content -->
+</div><!-- /userApp -->
+
+<!-- ══════════ MODO ADMIN ══════════ -->
+<div id="adminApp" style="display:none">
+  <div class="admin-wrap">
+    <aside class="admin-sidebar">
+      <div class="brand">⚙️ Panel Admin</div>
+      <button class="active" data-asec="dashboard">📊 Dashboard</button>
+      <button data-asec="servicios">🛠 Servicios</button>
+      <button data-asec="reservas">📅 Reservas</button>
+      <button data-asec="eventos">📖 Eventos</button>
+      <button data-asec="usuarios">👥 Usuarios</button>
+      <button data-asec="pagos">💳 Pagos</button>
+      <button data-asec="notificaciones">🔔 Notificaciones</button>
+      <button class="logout-btn" id="adminLogoutBtn" style="margin-top:auto">Cerrar sesión</button>
+    </aside>
+    <div class="admin-main">
+
+      <!-- Dashboard -->
+      <div class="admin-section active" id="adminDashboard">
+        <h2>Resumen general</h2>
+        <div class="stats-grid" id="adminStats"></div>
+      </div>
+
+      <!-- Servicios -->
+      <div class="admin-section" id="adminServicios">
+        <h2>Gestión de servicios</h2>
+        <div class="admin-form" id="servicioAdminForm">
+          <input type="hidden" id="aServId">
+          <input type="text" id="aServNombre" placeholder="Nombre del servicio">
+          <input type="number" id="aServDuracion" placeholder="Duración (min)">
+          <input type="number" id="aServPrecio" placeholder="Precio (S/)">
+          <select id="aServActivo">
+            <option value="true">Activo</option>
+            <option value="false">Inactivo</option>
+          </select>
+          <button type="submit" id="guardarServicio">Guardar servicio</button>
+        </div>
+        <div id="listaServiciosAdmin"></div>
+      </div>
+
+      <!-- Reservas -->
+      <div class="admin-section" id="adminReservas">
+        <h2>Reservas pendientes</h2>
+        <div id="listaReservasAdmin"></div>
+      </div>
+
+      <!-- Eventos -->
+      <div class="admin-section" id="adminEventos">
+        <h2>Eventos</h2>
+        <div class="admin-form" id="eventoAdminForm">
+          <input type="text" id="aEventoNombre" placeholder="Nombre del evento">
+          <input type="date" id="aEventoFecha">
+          <input type="text" id="aEventoLugar" placeholder="Lugar">
+          <input type="number" id="aEventoCapacidad" placeholder="Capacidad máxima">
+          <button type="submit" id="guardarEvento">Crear evento</button>
+        </div>
+        <div id="listaEventosAdmin"></div>
+      </div>
+
+      <!-- Usuarios -->
+      <div class="admin-section" id="adminUsuarios">
+        <h2>Usuarios registrados</h2>
+        <div id="listaUsuariosAdmin"></div>
+      </div>
+
+      <!-- Pagos -->
+      <div class="admin-section" id="adminPagos">
+        <h2>Configuración de pagos</h2>
+        <div class="card" style="max-width:480px">
+          <h3>Métodos disponibles</h3>
+          <p style="margin-bottom:10px">Activa o desactiva los métodos de pago para tus feligreses.</p>
+          <label class="min-chip" style="margin-bottom:8px;display:flex"><input type="checkbox" id="payYape" checked> Yape</label>
+          <label class="min-chip" style="margin-bottom:8px;display:flex"><input type="checkbox" id="payPlin"> Plin</label>
+          <label class="min-chip" style="margin-bottom:8px;display:flex"><input type="checkbox" id="payTransf"> Transferencia bancaria</label>
+          <input type="text" id="payPhone" placeholder="Número de teléfono / cuenta" style="margin-top:10px">
+          <button class="btn-primary" id="savePayBtn" style="margin-top:12px"><span>Guardar configuración</span></button>
+        </div>
+      </div>
+
+      <!-- Notificaciones -->
+      <div class="admin-section" id="adminNotificaciones">
+        <h2>Enviar notificación</h2>
+        <div class="admin-form">
+          <input type="text" id="notifTitulo" placeholder="Título de la notificación">
+          <textarea id="notifMensaje" rows="4" placeholder="Mensaje..." style="border-radius:12px;background:#1a2f3a;color:#eaf2f6;padding:10px;border:none;font-size:0.95rem;"></textarea>
+          <button type="submit" id="enviarNotif">Publicar notificación</button>
+        </div>
+        <h3 style="color:#d4af37;margin-bottom:10px">Notificaciones publicadas</h3>
+        <div id="listaNotifAdmin"></div>
+      </div>
+
+    </div><!-- /admin-main -->
   </div>
-  <div id="toast"></div>
-  <script src="js/app.js"></script>
+</div><!-- /adminApp -->
+
+<div id="toast"></div>
+
+<script>
+// ── Almacenamiento ──────────────────────────────────────────────────
+const S = {
+  users: 'pg_users', services: 'pg_services',
+  reservations: 'pg_reservations', events: 'pg_events',
+  notifications: 'pg_notifications'
+};
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const load = (k, def = []) => JSON.parse(localStorage.getItem(k) || JSON.stringify(def));
+
+// ── Semilla de datos ──────────────────────────────────────────────
+if (!localStorage.getItem(S.users)) {
+  save(S.users, [
+    { id: '1', name: 'Administrador', email: 'admin@iglesia.com', password: 'admin123', role: 'admin' },
+    { id: '2', name: 'Usuario Demo', email: 'usuario@ejemplo.com', password: 'user123', role: 'user' }
+  ]);
+}
+if (!localStorage.getItem(S.services)) {
+  save(S.services, [
+    { id: 's1', name: 'Bautismo', duration: 45, price: 0, active: true },
+    { id: 's2', name: 'Matrimonio', duration: 60, price: 0, active: true },
+    { id: 's3', name: 'Catequesis', duration: 90, price: 0, active: true },
+    { id: 's4', name: 'Misa Especial', duration: 45, price: 0, active: true }
+  ]);
+}
+if (!localStorage.getItem(S.events)) {
+  save(S.events, [
+    { id: 'e1', name: 'Retiro Espiritual', date: '2025-05-10', place: 'Casa de Oración', capacity: 30, enrolled: [] },
+    { id: 'e2', name: 'Fiesta Patronal', date: '2025-06-15', place: 'Plaza Principal', capacity: 100, enrolled: [] }
+  ]);
+}
+if (!localStorage.getItem(S.notifications)) {
+  save(S.notifications, [
+    { id: 'n1', title: 'Bienvenida', message: '¡Bienvenidos a la plataforma de Generación de Fuego!', date: '2025-04-01' }
+  ]);
+}
+
+// ── Estado ──────────────────────────────────────────────────────────
+let currentUser = null;
+
+// ── Toast ──────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg; t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.style.display = 'none', 2600);
+}
+
+// ── AUTH ────────────────────────────────────────────────────────────
+document.getElementById('tabLogin').addEventListener('click', () => {
+  document.getElementById('loginForm').style.display = '';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('tabLogin').classList.add('active');
+  document.getElementById('tabRegister').classList.remove('active');
+});
+document.getElementById('tabRegister').addEventListener('click', () => {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = '';
+  document.getElementById('tabRegister').classList.add('active');
+  document.getElementById('tabLogin').classList.remove('active');
+});
+
+document.getElementById('doLogin').addEventListener('click', () => {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  const user = load(S.users).find(u => u.email === email && u.password === pass);
+  if (!user) { showToast('Credenciales incorrectas'); return; }
+  currentUser = user;
+  if (user.role === 'admin') {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+    renderAdminDashboard();
+  } else {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('userApp').style.display = 'block';
+    renderUserApp();
+  }
+});
+
+document.getElementById('doRegister').addEventListener('click', () => {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPassword').value;
+  if (!name || !email || !pass) { showToast('Completa todos los campos'); return; }
+  const users = load(S.users);
+  if (users.find(u => u.email === email)) { showToast('Correo ya registrado'); return; }
+  users.push({ id: Date.now().toString(), name, email, password: pass, role: 'user' });
+  save(S.users, users);
+  showToast('Cuenta creada. Ahora inicia sesión.');
+  document.getElementById('tabLogin').click();
+});
+
+// ════════════════════════════════════════════
+//  MODO USUARIO
+// ════════════════════════════════════════════
+function renderUserApp() {
+  document.getElementById('welcomeName').textContent = '¡Hola, ' + currentUser.name + '!';
+  document.getElementById('profileName').textContent = currentUser.name;
+  document.getElementById('profileEmail').textContent = currentUser.email;
+  document.getElementById('profileRole').textContent = currentUser.role === 'admin' ? 'Administrador' : 'Feligrés';
+  loadServicesSelect();
+  loadMisReservas();
+  loadHistorial();
+  loadUpcomingEvents();
+  loadEventosLista();
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  const pageId = {home:'homePage', reservas:'reservasPage', eventos:'eventosPage', perfil:'perfilPage'};
+  document.getElementById(pageId[name]).classList.add('active');
+  document.querySelector(`.nav-tab[data-page="${name}"]`).classList.add('active');
+}
+
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => showPage(btn.dataset.page));
+});
+
+document.querySelectorAll('.action-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.getAttribute('onclick');
+    if (target) btn.onclick();
+  });
+});
+
+function loadServicesSelect() {
+  const sel = document.getElementById('servicioSelect');
+  const svcs = load(S.services).filter(s => s.active);
+  sel.innerHTML = '<option value="">— Selecciona un servicio —</option>' +
+    svcs.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+function loadMisReservas() {
+  const items = load(S.reservations).filter(r => r.userId === currentUser.id);
+  const c = document.getElementById('misReservas');
+  if (!items.length) { c.innerHTML = '<p style="color:#a0c4d8;font-size:0.9rem">Sin reservas aún.</p>'; return; }
+  c.innerHTML = items.map(r => `
+    <div class="reserva-item">
+      <strong>${r.serviceName}</strong> — ${r.date} ${r.time}
+      ${r.ministerios && r.ministerios.length ? '<br><small style="color:#a0c4d8">Ministerios: ' + r.ministerios.join(', ') + '</small>' : ''}
+      <br><span class="status ${r.status}">${r.status}</span>
+    </div>`).join('');
+}
+
+function loadHistorial() {
+  const items = load(S.reservations).filter(r => r.userId === currentUser.id);
+  const c = document.getElementById('historialReservas');
+  c.innerHTML = items.length
+    ? items.map(r => `<div style="font-size:0.85rem;padding:4px 0;border-bottom:1px solid #1a2f3a">${r.serviceName} — ${r.date} <span class="status ${r.status}" style="font-size:0.7rem">${r.status}</span></div>`).join('')
+    : '<p style="color:#a0c4d8;font-size:0.9rem">Sin historial.</p>';
+}
+
+function loadUpcomingEvents() {
+  const evs = load(S.events).slice(0, 3);
+  document.getElementById('upcomingEvents').innerHTML = evs.map(e =>
+    `<div style="font-size:0.9rem;padding:4px 0;border-bottom:1px solid #1a2f3a">📅 <strong>${e.name}</strong> — ${e.date} | ${e.place}</div>`
+  ).join('');
+}
+
+function loadEventosLista() {
+  const evs = load(S.events);
+  const c = document.getElementById('eventosLista');
+  if (!evs.length) { c.innerHTML = '<p style="color:#a0c4d8">No hay eventos programados.</p>'; return; }
+  c.innerHTML = evs.map(e => `
+    <div class="evento-card">
+      <strong>${e.name}</strong>
+      <div class="meta">📅 ${e.date} &nbsp;|&nbsp; 📍 ${e.place} &nbsp;|&nbsp; Cupos: ${e.enrolled.length}/${e.capacity}</div>
+      <button class="btn-sec inscribir-btn" data-id="${e.id}">
+        ${e.enrolled.includes(currentUser.id) ? '✔ Inscrito' : 'Inscribirme'}
+      </button>
+    </div>`).join('');
+  document.querySelectorAll('.inscribir-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const evs2 = load(S.events);
+      const ev = evs2.find(e => e.id === btn.dataset.id);
+      if (!ev) return;
+      if (ev.enrolled.includes(currentUser.id)) { showToast('Ya estás inscrito'); return; }
+      if (ev.enrolled.length >= ev.capacity) { showToast('Sin cupos disponibles'); return; }
+      ev.enrolled.push(currentUser.id);
+      save(S.events, evs2);
+      showToast('¡Inscripción exitosa!');
+      loadEventosLista();
+      loadUpcomingEvents();
+    });
+  });
+}
+
+// Enviar reserva
+document.getElementById('enviarReserva').addEventListener('click', () => {
+  const serviceId = document.getElementById('servicioSelect').value;
+  const date = document.getElementById('fechaReserva').value;
+  const time = document.getElementById('horaReserva').value;
+  if (!serviceId || !date || !time) { showToast('Completa servicio, fecha y hora'); return; }
+  const service = load(S.services).find(s => s.id === serviceId);
+  const ministerios = [...document.querySelectorAll('.min-chip input:checked')].map(i => i.value);
+  const reservations = load(S.reservations);
+  reservations.push({
+    id: Date.now().toString(),
+    userId: currentUser.id,
+    serviceId, serviceName: service.name,
+    date, time,
+    notes: document.getElementById('notasReserva').value,
+    ministerios,
+    status: 'pendiente'
+  });
+  save(S.reservations, reservations);
+  showToast('Reserva enviada. Espera aprobación.');
+  loadMisReservas(); loadHistorial();
+});
+
+// Logout usuario
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  currentUser = null;
+  document.getElementById('userApp').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('homePage').classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelector('.nav-tab[data-page="home"]').classList.add('active');
+});
+
+// ════════════════════════════════════════════
+//  MODO ADMIN
+// ════════════════════════════════════════════
+function showAdminSection(name) {
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.admin-sidebar button[data-asec]').forEach(b => b.classList.remove('active'));
+  document.getElementById('admin' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  document.querySelector(`.admin-sidebar button[data-asec="${name}"]`).classList.add('active');
+  if (name === 'dashboard') renderAdminDashboard();
+  if (name === 'servicios') renderAdminServicios();
+  if (name === 'reservas') renderAdminReservas();
+  if (name === 'eventos') renderAdminEventos();
+  if (name === 'usuarios') renderAdminUsuarios();
+  if (name === 'notificaciones') renderAdminNotificaciones();
+}
+
+document.querySelectorAll('.admin-sidebar button[data-asec]').forEach(btn => {
+  btn.addEventListener('click', () => showAdminSection(btn.dataset.asec));
+});
+
+function renderAdminDashboard() {
+  const stats = document.getElementById('adminStats');
+  const users = load(S.users);
+  const reservations = load(S.reservations);
+  const events = load(S.events);
+  const notifs = load(S.notifications);
+  stats.innerHTML = [
+    { num: users.length, lbl: 'Usuarios registrados' },
+    { num: reservations.length, lbl: 'Reservas totales' },
+    { num: reservations.filter(r => r.status === 'pendiente').length, lbl: 'Pendientes' },
+    { num: events.length, lbl: 'Eventos activos' },
+    { num: notifs.length, lbl: 'Notificaciones' }
+  ].map(s => `<div class="stat-card"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+}
+
+function renderAdminServicios() {
+  const items = load(S.services);
+  document.getElementById('listaServiciosAdmin').innerHTML =
+    `<table><thead><tr><th>Nombre</th><th>Duración</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>` +
+    items.map(s => `<tr>
+      <td>${s.name}</td><td>${s.duration} min</td><td>S/ ${s.price}</td>
+      <td>${s.active ? '✅ Activo' : '❌ Inactivo'}</td>
+      <td>
+        <button class="btn-sec" style="font-size:0.8rem;padding:3px 10px" onclick="editServicio('${s.id}')">Editar</button>
+        <button class="btn-eliminar" onclick="deleteServicio('${s.id}')">Eliminar</button>
+      </td>
+    </tr>`).join('') + '</tbody></table>';
+}
+window.editServicio = id => {
+  const s = load(S.services).find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('aServId').value = s.id;
+  document.getElementById('aServNombre').value = s.name;
+  document.getElementById('aServDuracion').value = s.duration;
+  document.getElementById('aServPrecio').value = s.price;
+  document.getElementById('aServActivo').value = String(s.active);
+};
+window.deleteServicio = id => {
+  save(S.services, load(S.services).filter(s => s.id !== id));
+  renderAdminServicios();
+  showToast('Servicio eliminado');
+};
+document.getElementById('guardarServicio').addEventListener('click', () => {
+  const id = document.getElementById('aServId').value || Date.now().toString();
+  const services = load(S.services);
+  const existing = services.find(s => s.id === id);
+  const obj = {
+    id,
+    name: document.getElementById('aServNombre').value,
+    duration: +document.getElementById('aServDuracion').value,
+    price: +document.getElementById('aServPrecio').value,
+    active: document.getElementById('aServActivo').value === 'true'
+  };
+  if (existing) Object.assign(existing, obj); else services.push(obj);
+  save(S.services, services);
+  document.getElementById('aServId').value = '';
+  renderAdminServicios();
+  showToast('Servicio guardado');
+});
+
+function renderAdminReservas() {
+  const items = load(S.reservations);
+  const users = load(S.users);
+  if (!items.length) { document.getElementById('listaReservasAdmin').innerHTML = '<p style="color:#a0c4d8">Sin reservas.</p>'; return; }
+  document.getElementById('listaReservasAdmin').innerHTML =
+    `<table><thead><tr><th>Feligrés</th><th>Servicio</th><th>Fecha</th><th>Ministerios</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>` +
+    items.map(r => {
+      const user = users.find(u => u.id === r.userId);
+      return `<tr>
+        <td>${user ? user.name : r.userId}</td>
+        <td>${r.serviceName}</td>
+        <td>${r.date} ${r.time}</td>
+        <td>${r.ministerios && r.ministerios.length ? r.ministerios.join(', ') : '—'}</td>
+        <td><span class="status ${r.status}">${r.status}</span></td>
+        <td>
+          <button class="btn-aprobar" onclick="cambiarEstado('${r.id}','aprobada')">Aprobar</button>
+          <button class="btn-rechazar" onclick="cambiarEstado('${r.id}','rechazada')">Rechazar</button>
+        </td>
+      </tr>`;
+    }).join('') + '</tbody></table>';
+}
+window.cambiarEstado = (id, estado) => {
+  const reservas = load(S.reservations);
+  const r = reservas.find(x => x.id === id);
+  if (r) r.status = estado;
+  save(S.reservations, reservas);
+  renderAdminReservas();
+  showToast('Estado actualizado a: ' + estado);
+};
+
+function renderAdminEventos() {
+  const items = load(S.events);
+  document.getElementById('listaEventosAdmin').innerHTML = items.map(e =>
+    `<div class="evento-card">
+      <strong>${e.name}</strong>
+      <div class="meta">📅 ${e.date} &nbsp;|&nbsp; 📍 ${e.place} &nbsp;|&nbsp; Inscritos: ${e.enrolled.length}/${e.capacity}</div>
+      <button class="btn-eliminar" onclick="eliminarEvento('${e.id}')">Eliminar</button>
+    </div>`
+  ).join('');
+}
+window.eliminarEvento = id => {
+  save(S.events, load(S.events).filter(e => e.id !== id));
+  renderAdminEventos();
+  showToast('Evento eliminado');
+};
+document.getElementById('guardarEvento').addEventListener('click', () => {
+  const name = document.getElementById('aEventoNombre').value.trim();
+  const date = document.getElementById('aEventoFecha').value;
+  const place = document.getElementById('aEventoLugar').value.trim();
+  const capacity = +document.getElementById('aEventoCapacidad').value || 50;
+  if (!name || !date) { showToast('Nombre y fecha son obligatorios'); return; }
+  const events = load(S.events);
+  events.push({ id: Date.now().toString(), name, date, place, capacity, enrolled: [] });
+  save(S.events, events);
+  renderAdminEventos();
+  showToast('Evento creado exitosamente');
+  ['aEventoNombre','aEventoFecha','aEventoLugar','aEventoCapacidad'].forEach(id => document.getElementById(id).value = '');
+});
+
+function renderAdminUsuarios() {
+  const users = load(S.users);
+  document.getElementById('listaUsuariosAdmin').innerHTML =
+    `<table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acción</th></tr></thead><tbody>` +
+    users.map(u => `<tr>
+      <td>${u.name}</td><td>${u.email}</td><td>${u.role}</td>
+      <td><button class="btn-sec" style="font-size:0.8rem;padding:3px 10px" onclick="toggleRol('${u.id}')">
+        ${u.role === 'admin' ? 'Quitar admin' : 'Hacer admin'}
+      </button></td>
+    </tr>`).join('') + '</tbody></table>';
+}
+window.toggleRol = id => {
+  const users = load(S.users);
+  const u = users.find(x => x.id === id);
+  if (u) u.role = u.role === 'admin' ? 'user' : 'admin';
+  save(S.users, users);
+  renderAdminUsuarios();
+  showToast('Rol actualizado');
+};
+
+document.getElementById('savePayBtn').addEventListener('click', () => {
+  showToast('Configuración de pagos guardada');
+});
+
+function renderAdminNotificaciones() {
+  const items = load(S.notifications);
+  document.getElementById('listaNotifAdmin').innerHTML = items.map(n =>
+    `<div class="notif-item">
+      <div>
+        <strong>${n.title}</strong><br>
+        <span style="font-size:0.85rem;color:#a0c4d8">${n.message}</span>
+      </div>
+      <button class="btn-eliminar" onclick="eliminarNotif('${n.id}')">Eliminar</button>
+    </div>`
+  ).join('') || '<p style="color:#a0c4d8">Sin notificaciones publicadas.</p>';
+}
+window.eliminarNotif = id => {
+  save(S.notifications, load(S.notifications).filter(n => n.id !== id));
+  renderAdminNotificaciones();
+};
+document.getElementById('enviarNotif').addEventListener('click', () => {
+  const title = document.getElementById('notifTitulo').value.trim();
+  const message = document.getElementById('notifMensaje').value.trim();
+  if (!title || !message) { showToast('Completa título y mensaje'); return; }
+  const notifs = load(S.notifications);
+  notifs.push({ id: Date.now().toString(), title, message, date: new Date().toISOString().split('T')[0] });
+  save(S.notifications, notifs);
+  document.getElementById('notifTitulo').value = '';
+  document.getElementById('notifMensaje').value = '';
+  renderAdminNotificaciones();
+  showToast('Notificación publicada');
+});
+
+document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+  currentUser = null;
+  document.getElementById('adminApp').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+});
+</script>
 </body>
 </html>
